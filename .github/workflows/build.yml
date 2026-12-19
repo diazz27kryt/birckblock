@@ -1,0 +1,48 @@
+name: Build AI Helper
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Java 25 (build toolchain)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8.2"
+
+      - name: Build mod
+        run: gradle clean build --no-daemon --stacktrace
+
+      - name: Verify mod JAR
+        shell: bash
+        run: |
+          echo "JAR files produced by Gradle:"
+          find build/libs -maxdepth 1 -type f -name '*.jar' -printf '%f\n'
+          test -f build/libs/aihelper.jar
+          jar tf build/libs/aihelper.jar | grep -qx 'fabric.mod.json'
+          jar tf build/libs/aihelper.jar | grep -qx 'ru/diazz27kryt/aihelper/AiHelper.class'
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: aihelper-jar
+          path: build/libs/aihelper.jar
+          if-no-files-found: error
+          compression-level: 0

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "aihelper",
+  "version": "${version}",
+  "name": "AI Helper",
+  "description": "Free text AI assistant right inside Minecraft chat: /ai <question> or !question.",
+  "authors": [
+    "diazz27kryt"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "ru.diazz27kryt.aihelper.AiHelper"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
