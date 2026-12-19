@@ -3,6 +3,7 @@ package ru.diazz27kryt.aihelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 /** Вывод сообщений мода в локальный чат (на сервер ничего не уходит). */
 public final class AiChat {
@@ -14,7 +15,7 @@ public final class AiChat {
         mc.execute(() -> mc.gui.getChat().addMessage(component));
     }
 
-    private static Component prefix() {
+    private static MutableComponent prefix() {
         return Component.literal("[ИИ] ").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD);
     }
 
