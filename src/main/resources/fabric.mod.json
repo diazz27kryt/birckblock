@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "id": "breakall",
+  "id": "trialvaultclick",
   "version": "${version}",
-  "name": "Break Them All",
-  "description": "Minecraft, but breaking a block breaks them all. Every block of the same type around you disappears.",
-  "authors": ["diazz27kryt"],
-  "license": "MIT",
-  "environment": "*",
+  "name": "TrialVaultClick",
+  "description": "Автоклик по зловещим хранилищам: открывает, когда показано тяжёлое ядро. В одиночной игре показанный предмет гарантированно выдаётся.",
+  "authors": ["по мотивам BVXTrialChamber (nikstw)"],
+  "environment": "client",
   "entrypoints": {
-    "main": ["ru.breakall.BreakAllMod"]
+    "client": ["local.trialvault.TrialVaultClient"]
   },
+  "mixins": ["trialvaultclick.mixins.json"],
   "depends": {
-    "fabricloader": ">=0.20.1",
-    "minecraft": "~1.21.11",
-    "java": ">=21",
+    "fabricloader": ">=0.19.3",
+    "minecraft": "26.2",
+    "java": ">=25",
     "fabric-api": "*"
   }
 }

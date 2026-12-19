@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "local.trialvault.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["VaultRewardMixin"],
+  "injectors": {"defaultRequire": 1}
+}
