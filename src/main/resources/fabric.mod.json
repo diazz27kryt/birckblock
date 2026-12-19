@@ -3,9 +3,9 @@
   "id": "winvisualsai",
   "version": "${version}",
   "name": "WinVisuals AI",
-  "description": "WinVisuals AI: free AI assistant inside Minecraft. GUI (K), /wv <question> or !question in chat.",
+  "description": "Современный ИИ-помощник прямо в Minecraft. Нажми K или используй /wv, чтобы открыть чат с искусственным интеллектом.",
   "authors": [
-    "diazz27kryt"
+    "4katiI0"
   ],
   "license": "MIT",
   "environment": "client",
@@ -19,5 +19,6 @@
     "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
-  }
+  },
+  "icon": "assets/winvisualsai/icon.png"
 }
