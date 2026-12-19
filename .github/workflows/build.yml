@@ -2,7 +2,7 @@ name: Build AI Helper
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "ai-helper" ]
   pull_request:
   workflow_dispatch:
 
