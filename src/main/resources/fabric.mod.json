@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "femboymod",
+  "version": "${version}",
+  "name": "Femboy Companion",
+  "description": "A tameable femboy companion that follows you and fights by your side.",
+  "authors": ["diazz27kryt"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["ru.femboymod.FemboyMod"],
+    "client": ["ru.femboymod.FemboyModClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
