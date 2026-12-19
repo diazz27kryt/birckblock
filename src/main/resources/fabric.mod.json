@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "aihelper",
+  "id": "winvisualsai",
   "version": "${version}",
-  "name": "AI Helper",
-  "description": "Free text AI assistant right inside Minecraft chat: /ai <question> or !question.",
+  "name": "WinVisuals AI",
+  "description": "WinVisuals AI: free AI assistant inside Minecraft. GUI (K), /wv <question> or !question in chat.",
   "authors": [
     "diazz27kryt"
   ],
@@ -11,7 +11,7 @@
   "environment": "client",
   "entrypoints": {
     "client": [
-      "ru.diazz27kryt.aihelper.AiHelper"
+      "ru.diazz27kryt.winvisualsai.WinVisualsAi"
     ]
   },
   "depends": {

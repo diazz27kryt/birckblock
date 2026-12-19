@@ -39,12 +39,12 @@ java {
 }
 
 jar {
-    archiveFileName = "aihelper-dev.jar"
+    archiveFileName = "winvisualsai-dev.jar"
     from("LICENSE") {
         rename { "${it}_${project.archives_base_name}" }
     }
 }
 
 tasks.named("remapJar") {
-    archiveFileName = "aihelper.jar"
+    archiveFileName = "winvisualsai.jar"
 }

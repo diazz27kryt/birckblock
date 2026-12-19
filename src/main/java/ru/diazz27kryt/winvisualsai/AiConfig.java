@@ -1,4 +1,4 @@
-package ru.diazz27kryt.aihelper;
+package ru.diazz27kryt.winvisualsai;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -8,14 +8,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Настройки мода, хранятся в config/aihelper.json. */
+/** Настройки мода, хранятся в config/winvisualsai.json. */
 public final class AiConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     public static final String DEFAULT_URL = "https://text.pollinations.ai/openai";
     public static final String DEFAULT_MODEL = "openai";
     public static final String DEFAULT_PROMPT =
-            "Ты — помощник по Minecraft Java Edition 1.21.11, который отвечает игроку прямо в игровом чате. "
+            "Тебя зовут WinVisuals AI. Ты — помощник по Minecraft Java Edition 1.21.11, который отвечает игроку прямо в игровом чате. "
                     + "Отвечай на языке игрока, коротко (до 5 коротких предложений), без Markdown и без списков с символами # и *. "
                     + "Давай точные рецепты, механики, команды и советы по выживанию. "
                     + "Если не уверен в ответе — честно скажи об этом.";
@@ -33,7 +33,7 @@ public final class AiConfig {
     public boolean sendWorldContext = true;
 
     private static Path path() {
-        return FabricLoader.getInstance().getConfigDir().resolve("aihelper.json");
+        return FabricLoader.getInstance().getConfigDir().resolve("winvisualsai.json");
     }
 
     public static AiConfig load() {
@@ -46,7 +46,7 @@ public final class AiConfig {
                     return loaded;
                 }
             } catch (Exception e) {
-                AiHelper.LOGGER.warn("Не удалось прочитать aihelper.json, использую настройки по умолчанию", e);
+                WinVisualsAi.LOGGER.warn("Не удалось прочитать winvisualsai.json, использую настройки по умолчанию", e);
             }
         }
         AiConfig fresh = new AiConfig();
@@ -67,7 +67,7 @@ public final class AiConfig {
         try {
             Files.writeString(path(), GSON.toJson(this));
         } catch (IOException e) {
-            AiHelper.LOGGER.warn("Не удалось сохранить aihelper.json", e);
+            WinVisualsAi.LOGGER.warn("Не удалось сохранить winvisualsai.json", e);
         }
     }
 }

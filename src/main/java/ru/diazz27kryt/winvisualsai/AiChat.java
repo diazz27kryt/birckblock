@@ -1,4 +1,4 @@
-package ru.diazz27kryt.aihelper;
+package ru.diazz27kryt.winvisualsai;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;

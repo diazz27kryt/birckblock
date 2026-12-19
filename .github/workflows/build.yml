@@ -1,4 +1,4 @@
-name: Build AI Helper
+name: Build WinVisuals AI
 
 on:
   push:
@@ -35,14 +35,14 @@ jobs:
         run: |
           echo "JAR files produced by Gradle:"
           find build/libs -maxdepth 1 -type f -name '*.jar' -printf '%f\n'
-          test -f build/libs/aihelper.jar
-          jar tf build/libs/aihelper.jar | grep -qx 'fabric.mod.json'
-          jar tf build/libs/aihelper.jar | grep -qx 'ru/diazz27kryt/aihelper/AiHelper.class'
+          test -f build/libs/winvisualsai.jar
+          jar tf build/libs/winvisualsai.jar | grep -qx 'fabric.mod.json'
+          jar tf build/libs/winvisualsai.jar | grep -qx 'ru/diazz27kryt/winvisualsai/WinVisualsAi.class'
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: aihelper-jar
-          path: build/libs/aihelper.jar
+          name: winvisualsai-jar
+          path: build/libs/winvisualsai.jar
           if-no-files-found: error
           compression-level: 0

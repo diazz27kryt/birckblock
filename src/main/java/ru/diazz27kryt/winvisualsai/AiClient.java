@@ -1,4 +1,4 @@
-package ru.diazz27kryt.aihelper;
+package ru.diazz27kryt.winvisualsai;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Отправляет вопросы в OpenAI-совместимый API и возвращает ответ в чат. */
+/** Отправляет вопросы в OpenAI-совместимый API и кладёт ответ в журнал диалога (и при желании в чат). */
 public final class AiClient {
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
@@ -33,27 +33,39 @@ public final class AiClient {
     private AiClient() {
     }
 
+    public static boolean isBusy() {
+        return BUSY.get();
+    }
+
     public static void clearHistory() {
         synchronized (HISTORY) {
             HISTORY.clear();
         }
+        Conversation.clear();
     }
 
-    public static void ask(String question) {
+    /**
+     * @param echoToChat true — дублировать вопрос и ответ в игровой чат (команды /wv, /ai и «!»),
+     *                   false — только в журнал диалога (окно WinVisuals AI).
+     */
+    public static void ask(String question, boolean echoToChat) {
         question = question.trim();
         if (question.isEmpty()) {
-            AiChat.error("Напиши вопрос: /ai как сделать кровать?");
+            fail(echoToChat, "Напиши вопрос: /wv как сделать кровать?");
             return;
         }
         if (!BUSY.compareAndSet(false, true)) {
-            AiChat.error("Подожди, предыдущий ответ ещё готовится…");
+            fail(echoToChat, "Подожди, предыдущий ответ ещё готовится…");
             return;
         }
 
         Minecraft mc = Minecraft.getInstance();
-        AiConfig cfg = AiHelper.config;
-        AiChat.you(question);
-        AiChat.info("думаю…");
+        AiConfig cfg = WinVisualsAi.config;
+        Conversation.add(Conversation.Role.USER, question);
+        if (echoToChat) {
+            AiChat.you(question);
+            AiChat.info("думаю…");
+        }
 
         final String q = question;
         try {
@@ -88,49 +100,59 @@ public final class AiClient {
                         if (error != null) {
                             Throwable cause = error instanceof CompletionException && error.getCause() != null
                                     ? error.getCause() : error;
-                            AiHelper.LOGGER.warn("Ошибка запроса к ИИ", cause);
-                            AiChat.error("Не удалось связаться с ИИ: " + describe(cause));
+                            WinVisualsAi.LOGGER.warn("Ошибка запроса к ИИ", cause);
+                            fail(echoToChat, "Не удалось связаться с ИИ: " + describe(cause));
                             return;
                         }
-                        handleResponse(q, response.statusCode(), response.body());
+                        handleResponse(q, response.statusCode(), response.body(), echoToChat);
                     }));
         } catch (Exception e) {
             BUSY.set(false);
-            AiHelper.LOGGER.warn("Ошибка подготовки запроса к ИИ", e);
-            AiChat.error("Неверные настройки (проверь /ai status): " + describe(e));
+            WinVisualsAi.LOGGER.warn("Ошибка подготовки запроса к ИИ", e);
+            fail(echoToChat, "Неверные настройки (проверь /wv status): " + describe(e));
         }
     }
 
-    private static void handleResponse(String question, int status, String body) {
+    private static void fail(boolean echoToChat, String text) {
+        Conversation.add(Conversation.Role.ERROR, text);
+        if (echoToChat) {
+            AiChat.error(text);
+        }
+    }
+
+    private static void handleResponse(String question, int status, String body, boolean echoToChat) {
         if (status == 429) {
-            AiChat.error("Слишком много запросов. Подожди 10–15 секунд и спроси снова.");
+            fail(echoToChat, "Слишком много запросов. Подожди 10–15 секунд и спроси снова.");
             return;
         }
         if (status == 401 || status == 402 || status == 403) {
-            AiChat.error("Сервер ИИ отказал в доступе (код " + status + "). Нужен бесплатный ключ: "
-                    + "см. /ai status и README.");
+            fail(echoToChat, "Сервер ИИ отказал в доступе (код " + status + "). Нужен бесплатный ключ: "
+                    + "см. /wv status и README.");
             return;
         }
         if (status < 200 || status >= 300) {
-            AiChat.error("Сервер ИИ ответил ошибкой " + status + ": " + shorten(body, 160));
+            fail(echoToChat, "Сервер ИИ ответил ошибкой " + status + ": " + shorten(body, 160));
             return;
         }
 
         String answer = extractAnswer(body);
         if (answer == null || answer.isBlank()) {
-            AiChat.error("ИИ вернул пустой ответ. Попробуй ещё раз.");
+            fail(echoToChat, "ИИ вернул пустой ответ. Попробуй ещё раз.");
             return;
         }
         answer = cleanup(answer);
 
-        AiConfig cfg = AiHelper.config;
+        AiConfig cfg = WinVisualsAi.config;
         synchronized (HISTORY) {
             HISTORY.add(new String[]{question, answer});
             while (HISTORY.size() > cfg.maxHistory) {
                 HISTORY.remove(0);
             }
         }
-        AiChat.answer(answer);
+        Conversation.add(Conversation.Role.AI, answer);
+        if (echoToChat) {
+            AiChat.answer(answer);
+        }
     }
 
     private static String extractAnswer(String body) {
@@ -157,7 +179,7 @@ public final class AiClient {
                 return "Ошибка сервера ИИ: " + shorten(err.toString(), 160);
             }
         } catch (Exception e) {
-            AiHelper.LOGGER.warn("Не удалось разобрать ответ ИИ: {}", shorten(trimmed, 300), e);
+            WinVisualsAi.LOGGER.warn("Не удалось разобрать ответ ИИ: {}", shorten(trimmed, 300), e);
         }
         return null;
     }
@@ -195,7 +217,7 @@ public final class AiClient {
                         .append(", голод ").append(player.getFoodData().getFoodLevel()).append("/20")
                         .append(", в руке: ").append(held).append('.');
             } catch (Exception e) {
-                AiHelper.LOGGER.debug("Не удалось собрать контекст мира", e);
+                WinVisualsAi.LOGGER.debug("Не удалось собрать контекст мира", e);
             }
         }
         return sb.toString();
