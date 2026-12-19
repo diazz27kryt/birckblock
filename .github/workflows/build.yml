@@ -28,6 +28,21 @@ jobs:
       - name: Build mod
         run: gradle clean build --no-daemon --stacktrace
 
+      - name: Inspect vault target
+        if: always()
+        run: |
+          J=$(find ~/.gradle -path '*fabric-loom/26.2*' -name 'minecraft-client.jar' | head -1)
+          echo "JAR=$J"
+          javap -p -s -cp "$J" 'net.minecraft.world.level.block.entity.vault.VaultBlockEntity$Server' > /tmp/s.txt
+          grep -A1 -E " (tryInsertKey|resolveItemsToEject|unlock)\(" /tmp/s.txt
+          javap -p -c -cp "$J" 'net.minecraft.world.level.block.entity.vault.VaultBlockEntity$Server' > /tmp/c.txt
+          echo "--- invokes of resolveItemsToEject / unlock:"
+          grep -n -E "resolveItemsToEject|Method .*unlock|tryInsertKey" /tmp/c.txt
+          echo "--- VaultBlock fields"
+          javap -p -cp "$J" net.minecraft.world.level.block.VaultBlock | grep -E "OMINOUS|STATE"
+          echo "--- mixin libs"
+          find ~/.gradle -name 'mixinextras*.jar' | head -3
+
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
