@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "breakall",
+  "version": "${version}",
+  "name": "Break Them All",
+  "description": "Minecraft, but breaking a block breaks them all. Every block of the same type around you disappears.",
+  "authors": ["diazz27kryt"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["ru.breakall.BreakAllMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
