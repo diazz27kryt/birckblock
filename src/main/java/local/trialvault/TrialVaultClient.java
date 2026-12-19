@@ -107,7 +107,7 @@ public final class TrialVaultClient implements ClientModInitializer {
 		}
 
 		if (player == null || level == null || gameMode == null
-				|| mc.screen() != null || !mc.isWindowActive()
+				|| mc.gui.screen() != null || !mc.isWindowActive()
 				|| !player.isAlive() || player.isSpectator()
 				|| player.isUsingItem() || player.isShiftKeyDown()
 				|| gameMode.isDestroying()) {
