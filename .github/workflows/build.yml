@@ -35,10 +35,8 @@ jobs:
         run: |
           J=$(find ~/.gradle -name '*.jar' -path '*minecraft*' | grep -v -E 'sources|loom-cache/.*assets' | xargs -I{} sh -c 'unzip -l {} 2>/dev/null | grep -q "net/minecraft/client/Minecraft.class" && echo {}' | head -1)
           echo "JAR=$J"
-          javap -p -cp "$J" net.minecraft.client.Minecraft | grep -iE "screen|isWindowActive|hitResult|gameMode|player;|level;" | head -30
-          javap -p -cp "$J" net.minecraft.world.entity.player.Player | grep -iE "isShiftKeyDown|isUsingItem|getCooldowns|isWithinBlockInteractionRange" | head
-          javap -p -cp "$J" net.minecraft.client.multiplayer.MultiPlayerGameMode | grep -iE "isDestroying|useItemOn" | head
-          javap -p -cp "$J" net.minecraft.world.level.block.entity.vault.VaultBlockEntity\$Server | head -30
+          javap -p -cp "$J" net.minecraft.client.Minecraft | grep -E "gui\.screens\.Screen [a-zA-Z]+(\(|;)|Gui [a-z]+;|getOverlay|gui;" | head -20
+          javap -p -cp "$J" net.minecraft.client.gui.Gui | grep -E "gui\.screens\.Screen [a-zA-Z]+(\(|;)" | head -10
           exit 1
 
       - name: Upload JAR
