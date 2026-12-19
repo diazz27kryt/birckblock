@@ -13,7 +13,7 @@ public final class AiConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     public static final String DEFAULT_URL = "https://text.pollinations.ai/openai";
-    public static final String DEFAULT_MODEL = "openai";
+    public static final String DEFAULT_MODEL = "openai-fast";
     public static final String DEFAULT_PROMPT =
             "Тебя зовут WinVisuals AI. Ты — помощник по Minecraft Java Edition 1.21.11, который отвечает игроку прямо в игровом чате. "
                     + "Отвечай на языке игрока, коротко (до 5 коротких предложений), без Markdown и без списков с символами # и *. "

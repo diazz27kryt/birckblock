@@ -79,8 +79,22 @@ public final class AiClient {
             }
             messages.add(message("user", q));
 
+            send(mc, cfg, messages, cfg.model, 0, q, echoToChat);
+        } catch (Exception e) {
+            BUSY.set(false);
+            WinVisualsAi.LOGGER.warn("Ошибка подготовки запроса к ИИ", e);
+            fail(echoToChat, "Неверные настройки (проверь /wv status): " + describe(e));
+        }
+    }
+
+    /** Запасные модели Pollinations: пробуем по очереди, если выбранная модель на сервере сломана. */
+    private static final String[] FALLBACK_MODELS = {"openai-fast", "mistral", "gemini-fast", "deepseek", "glm"};
+
+    private static void send(Minecraft mc, AiConfig cfg, JsonArray messages, String model, int attempt,
+                             String question, boolean echoToChat) {
+        try {
             JsonObject body = new JsonObject();
-            body.addProperty("model", cfg.model);
+            body.addProperty("model", model);
             body.add("messages", messages);
             body.addProperty("max_tokens", cfg.maxTokens);
             body.addProperty("temperature", 0.6);
@@ -96,15 +110,30 @@ public final class AiClient {
 
             HTTP.sendAsync(request.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
                     .whenComplete((response, error) -> mc.execute(() -> {
-                        BUSY.set(false);
                         if (error != null) {
+                            BUSY.set(false);
                             Throwable cause = error instanceof CompletionException && error.getCause() != null
                                     ? error.getCause() : error;
                             WinVisualsAi.LOGGER.warn("Ошибка запроса к ИИ", cause);
                             fail(echoToChat, "Не удалось связаться с ИИ: " + describe(cause));
                             return;
                         }
-                        handleResponse(q, response.statusCode(), response.body(), echoToChat);
+                        String text = response.body() == null ? "" : response.body();
+                        if (response.statusCode() == 400 && text.toLowerCase().contains("invalid model")
+                                && attempt < FALLBACK_MODELS.length) {
+                            String next = FALLBACK_MODELS[attempt];
+                            WinVisualsAi.LOGGER.info("Модель {} не принята сервером, пробую {}", model, next);
+                            send(mc, cfg, messages, next.equals(model) ? FALLBACK_MODELS[(attempt + 1) % FALLBACK_MODELS.length] : next,
+                                    attempt + 1, question, echoToChat);
+                            return;
+                        }
+                        BUSY.set(false);
+                        if (response.statusCode() >= 200 && response.statusCode() < 300 && !model.equals(cfg.model)) {
+                            cfg.model = model;
+                            cfg.save();
+                            WinVisualsAi.LOGGER.info("Модель по умолчанию переключена на {}", model);
+                        }
+                        handleResponse(question, response.statusCode(), text, echoToChat);
                     }));
         } catch (Exception e) {
             BUSY.set(false);
