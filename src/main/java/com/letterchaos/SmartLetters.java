@@ -23,6 +23,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -242,37 +250,36 @@ public final class SmartLetters {
       final Map<Character, List<SmartLetters.Rec>> targets = new HashMap<>();
       private final Map<Object, Map<Item, Boolean>> memo = new IdentityHashMap<>();
       private final Map<Item, ItemStack> stacks = new HashMap<>();
-      private final Map<Class<?>, Method> testMethods = new HashMap<>();
 
-      static synchronized SmartLetters.Recipes get(MinecraftServer var0) {
+      static synchronized SmartLetters.Recipes get(MinecraftServer server) {
          try {
-            Object var1 = var0.getClass().getMethod("getRecipeManager").invoke(var0);
-            Collection var2 = findHolders(var1);
-            if (var2 == null) {
+            RecipeManager manager = server.getRecipeManager();
+            Collection<RecipeHolder<?>> holders = manager.getRecipes();
+            if (holders == null || holders.isEmpty()) {
                if (!failed) {
                   failed = true;
                   LetterChaos.LOG.warn("LetterChaos: не нашёл список рецептов, проверка крафта отключена");
                }
 
                return null;
-            } else {
-               if (cache != null && cacheManager == var1 && cacheSize == var2.size()) {
-                  return cache;
-               }
-
-               SmartLetters.Recipes var3 = new SmartLetters.Recipes();
-               var3.build(var2);
-               cache = var3;
-               cacheManager = var1;
-               cacheSize = var2.size();
-               LetterChaos.LOG
-                  .info("LetterChaos: рецептов верстака " + var3.all.size() + ", из них дают блоки, на которые можно встать: " + var3.countTargets());
-               return var3;
             }
-         } catch (Throwable var4) {
+
+            if (cache != null && cacheManager == manager && cacheSize == holders.size()) {
+               return cache;
+            }
+
+            SmartLetters.Recipes recipes = new SmartLetters.Recipes();
+            recipes.build(holders, server);
+            cache = recipes;
+            cacheManager = manager;
+            cacheSize = holders.size();
+            LetterChaos.LOG
+               .info("LetterChaos: рецептов верстака " + recipes.all.size() + ", из них дают блоки, на которые можно встать: " + recipes.countTargets());
+            return recipes;
+         } catch (Throwable t) {
             if (!failed) {
                failed = true;
-               LetterChaos.LOG.warn("LetterChaos: проверка крафта отключена", var4);
+               LetterChaos.LOG.warn("LetterChaos: проверка крафта отключена", t);
             }
 
             return null;
@@ -280,200 +287,79 @@ public final class SmartLetters {
       }
 
       int countTargets() {
-         int var1 = 0;
+         int n = 0;
 
-         for (List var3 : this.targets.values()) {
-            var1 += var3.size();
+         for (List<SmartLetters.Rec> list : this.targets.values()) {
+            n += list.size();
          }
 
-         return var1;
+         return n;
       }
 
-      private static Collection<?> findHolders(Object var0) {
-         for (String var4 : new String[]{"getRecipes", "getAllRecipes", "recipes"}) {
+      private void build(Collection<RecipeHolder<?>> holders, MinecraftServer server) {
+         CraftingInput empty = CraftingInput.of(1, 1, List.of(ItemStack.EMPTY));
+
+         for (RecipeHolder<?> holder : holders) {
             try {
-               if (var0.getClass().getMethod(var4).invoke(var0) instanceof Collection var6 && !var6.isEmpty()) {
-                  return var6;
-               }
-            } catch (Throwable var8) {
-            }
-         }
+               Recipe<?> recipe = holder.value();
+               if (recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe) {
+                  ItemStack out = ((CraftingRecipe)recipe).assemble(empty, server.registryAccess());
+                  if (out != null && !out.isEmpty()) {
+                     SmartLetters.Rec rec = new SmartLetters.Rec();
+                     rec.result = out.getItem();
+                     Map<Object, Boolean> seen = new IdentityHashMap<>();
 
-         for (Method var12 : var0.getClass().getMethods()) {
-            if (var12.getParameterCount() == 0 && Collection.class.isAssignableFrom(var12.getReturnType())) {
-               try {
-                  if (var12.invoke(var0) instanceof Collection var14
-                     && !var14.isEmpty()
-                     && var14.iterator().next().getClass().getSimpleName().equals("RecipeHolder")) {
-                     return var14;
-                  }
-               } catch (Throwable var7) {
-               }
-            }
-         }
+                     for (Ingredient ing : recipe.placementInfo().ingredients()) {
+                        if (seen.put(ing, Boolean.TRUE) == null) {
+                           rec.ingredients.add(ing);
+                        }
+                     }
 
-         return null;
-      }
-
-      private void build(Collection<?> var1) {
-         for (Object var3 : var1) {
-            try {
-               Object var4 = var3;
-
-               try {
-                  var4 = var3.getClass().getMethod("value").invoke(var3);
-               } catch (NoSuchMethodException var8) {
-               }
-
-               if (var4 != null && isCrafting(var4.getClass())) {
-                  Item var5 = findResult(var4);
-                  if (var5 != null) {
-                     SmartLetters.Rec var6 = new SmartLetters.Rec();
-                     var6.result = var5;
-                     collect(var4, 0, var6.ingredients, new IdentityHashMap<>());
-                     if (!var6.ingredients.isEmpty()) {
-                        this.all.add(var6);
-                        Character var7 = blockLetterIfStandable(var5);
-                        if (var7 != null) {
-                           this.targets.computeIfAbsent(var7, var0 -> new ArrayList<>()).add(var6);
+                     if (!rec.ingredients.isEmpty()) {
+                        this.all.add(rec);
+                        Character letter = blockLetterIfStandable(rec.result);
+                        if (letter != null) {
+                           this.targets.computeIfAbsent(letter, k -> new ArrayList<>()).add(rec);
                         }
                      }
                   }
                }
-            } catch (Throwable var9) {
+            } catch (Throwable t) {
             }
          }
       }
 
-      private static boolean isCrafting(Class<?> var0) {
-         while (var0 != null) {
-            String var1 = var0.getSimpleName();
-            if (var1.equals("ShapedRecipe") || var1.equals("ShapelessRecipe")) {
-               return true;
-            }
-
-            var0 = var0.getSuperclass();
-         }
-
-         return false;
-      }
-
-      private static Character blockLetterIfStandable(Item var0) {
+      private static Character blockLetterIfStandable(Item item) {
          try {
-            Block var1 = Block.byItem(var0);
-            if (var1 != null && var1.asItem() == var0) {
-               BlockState var2 = var1.defaultBlockState();
-               char var3 = LetterTable.letterOf(var2);
-               if (var3 == 0) {
+            Block block = Block.byItem(item);
+            if (block != null && block.asItem() == item) {
+               BlockState state = block.defaultBlockState();
+               char c = LetterTable.letterOf(state);
+               if (c == 0) {
                   return null;
                } else {
-                  return var2.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty() ? null : var3;
+                  return state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty() ? null : c;
                }
             } else {
                return null;
             }
-         } catch (Throwable var4) {
+         } catch (Throwable t) {
             return null;
          }
       }
 
-      private static Item findResult(Object var0) throws Exception {
-         for (Class var1 = var0.getClass(); var1 != null && var1 != Object.class; var1 = var1.getSuperclass()) {
-            for (Field var5 : var1.getDeclaredFields()) {
-               if (!Modifier.isStatic(var5.getModifiers())) {
-                  var5.setAccessible(true);
-                  Item var6 = itemOf(var5.get(var0));
-                  if (var6 != null) {
-                     return var6;
-                  }
-               }
-            }
-         }
+      boolean can(SmartLetters.Rec rec, Set<Item> have) {
+         for (Object ing : rec.ingredients) {
+            boolean ok = false;
 
-         return null;
-      }
-
-      private static Item itemOf(Object var0) {
-         if (var0 == null) {
-            return null;
-         } else if (var0 instanceof ItemStack var4) {
-            return var4.isEmpty() ? null : var4.getItem();
-         } else if (var0.getClass().getSimpleName().equals("ItemStackTemplate")) {
-            Object var1 = call(var0, "item");
-            if (var1 instanceof Item var5) {
-               return var5;
-            } else {
-               return call(var1, "value") instanceof Item var3 ? var3 : null;
-            }
-         } else {
-            return null;
-         }
-      }
-
-      private static Object call(Object var0, String var1) {
-         if (var0 == null) {
-            return null;
-         }
-
-         try {
-            Method var2 = var0.getClass().getMethod(var1);
-            var2.setAccessible(true);
-            return var2.invoke(var0);
-         } catch (Throwable var3) {
-            return null;
-         }
-      }
-
-      private static void collect(Object var0, int var1, List<Object> var2, Map<Object, Boolean> var3) throws Exception {
-         if (var0 != null && var1 <= 6) {
-            if (var0 instanceof Optional var11) {
-               if (var11.isPresent()) {
-                  collect(var11.get(), var1, var2, var3);
-               }
-            } else if (var0 instanceof Iterable) {
-               for (Object var15 : (Iterable)var0) {
-                  collect(var15, var1 + 1, var2, var3);
-               }
-            } else {
-               Class var4 = var0.getClass();
-               if (var4.isArray()) {
-                  if (!var4.getComponentType().isPrimitive()) {
-                     for (Object var17 : (Object[])var0) {
-                        collect(var17, var1 + 1, var2, var3);
-                     }
-                  }
-               } else if (var4.getSimpleName().equals("Ingredient")) {
-                  if (var3.put(var0, Boolean.TRUE) == null) {
-                     var2.add(var0);
-                  }
-               } else if (!var4.isEnum() && var4.getName().startsWith("net.minecraft.world.item.crafting.")) {
-                  if (var3.put(var0, Boolean.TRUE) == null) {
-                     for (Class var5 = var4; var5 != null && var5 != Object.class; var5 = var5.getSuperclass()) {
-                        for (Field var9 : var5.getDeclaredFields()) {
-                           if (!Modifier.isStatic(var9.getModifiers())) {
-                              var9.setAccessible(true);
-                              collect(var9.get(var0), var1 + 1, var2, var3);
-                           }
-                        }
-                     }
-                  }
-               }
-            }
-         }
-      }
-
-      boolean can(SmartLetters.Rec var1, Set<Item> var2) {
-         for (Object var4 : var1.ingredients) {
-            boolean var5 = false;
-
-            for (Item var7 : var2) {
-               if (this.accepts(var4, var7)) {
-                  var5 = true;
+            for (Item item : have) {
+               if (this.accepts(ing, item)) {
+                  ok = true;
                   break;
                }
             }
 
-            if (!var5) {
+            if (!ok) {
                return false;
             }
          }
@@ -481,41 +367,24 @@ public final class SmartLetters {
          return true;
       }
 
-      private boolean accepts(Object var1, Item var2) {
-         Map var3 = this.memo.get(var1);
-         if (var3 == null) {
-            var3 = new HashMap();
-            this.memo.put(var1, var3);
+      private boolean accepts(Object ing, Item item) {
+         Map<Item, Boolean> byItem = this.memo.computeIfAbsent(ing, k -> new HashMap<>());
+         Boolean cached = byItem.get(item);
+         if (cached != null) {
+            return cached;
          }
 
-         Boolean var4 = (Boolean)var3.get(var2);
-         if (var4 != null) {
-            return var4;
-         }
-
-         boolean var5 = false;
+         boolean result = false;
 
          try {
-            ItemStack var6 = this.stacks.get(var2);
-            if (var6 == null) {
-               var6 = new ItemStack(var2);
-               this.stacks.put(var2, var6);
-            }
-
-            Method var7 = this.testMethods.get(var1.getClass());
-            if (var7 == null) {
-               var7 = var1.getClass().getMethod("test", ItemStack.class);
-               var7.setAccessible(true);
-               this.testMethods.put(var1.getClass(), var7);
-            }
-
-            var5 = Boolean.TRUE.equals(var7.invoke(var1, var6));
-         } catch (Throwable var8) {
-            var5 = false;
+            ItemStack stack = this.stacks.computeIfAbsent(item, ItemStack::new);
+            result = ((Ingredient)ing).test(stack);
+         } catch (Throwable t) {
+            result = false;
          }
 
-         var3.put(var2, var5);
-         return var5;
+         byItem.put(item, result);
+         return result;
       }
    }
 
