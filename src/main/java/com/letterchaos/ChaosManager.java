@@ -591,7 +591,7 @@ public class ChaosManager {
          }
       }
 
-      for (Entry<BlockPos, BlockEntity> e : new ArrayList(chunk.getBlockEntities().entrySet())) {
+      for (Entry<BlockPos, BlockEntity> e : new ArrayList<Entry<BlockPos, BlockEntity>>(chunk.getBlockEntities().entrySet())) {
          BlockPos p = e.getKey();
          if (snap.sections.containsKey(p.getY() - level.getMinY() >> 4) && !chunk.getBlockState(p).hasBlockEntity()) {
             chunk.removeBlockEntity(p);

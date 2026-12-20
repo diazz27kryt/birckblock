@@ -4,7 +4,7 @@ import com.letterchaos.net.HudPayload;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Util;
 import org.joml.Matrix3x2fStack;
 
@@ -75,7 +75,7 @@ final class ChaosHud {
       }
    }
 
-   static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
+   static void render(GuiGraphics g, DeltaTracker delta) {
       Minecraft mc = Minecraft.getInstance();
       if (mc.level != null && (center != 0 || !top.isEmpty())) {
          Font font = mc.font;
@@ -99,7 +99,7 @@ final class ChaosHud {
       }
    }
 
-   private static void drawRoll(GuiGraphicsExtractor g, Font font, long now, int cx, int cy) {
+   private static void drawRoll(GuiGraphics g, Font font, long now, int cx, int cy) {
       int y0 = cy - 6;
       int y1 = cy + 45 + 6;
       int last = strip.length() - 1;
@@ -128,13 +128,13 @@ final class ChaosHud {
       return a << 24 | rgb & 16777215;
    }
 
-   private static void text(GuiGraphicsExtractor g, Font font, String s, float x, float y, float scale, int color) {
+   private static void text(GuiGraphics g, Font font, String s, float x, float y, float scale, int color) {
       if (!s.isEmpty() && color >>> 24 >= 8) {
          Matrix3x2fStack pose = g.pose();
          pose.pushMatrix();
          pose.translate(x, y);
          pose.scale(scale, scale);
-         g.text(font, s, -font.width(s) / 2, 0, color, true);
+         g.drawString(font, s, -font.width(s) / 2, 0, color, true);
          pose.popMatrix();
       }
    }

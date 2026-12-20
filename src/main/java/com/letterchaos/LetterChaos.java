@@ -53,7 +53,7 @@ public class LetterChaos implements ModInitializer {
 
    public void onInitialize() {
       CONFIG = ChaosConfig.load();
-      PayloadTypeRegistry.clientboundPlay().register(HudPayload.TYPE, HudPayload.CODEC);
+      PayloadTypeRegistry.playS2C().register(HudPayload.TYPE, HudPayload.CODEC);
       ServerLifecycleEvents.SERVER_STARTED.register((ServerStarted)server -> LetterTable.load());
       ServerTickEvents.END_SERVER_TICK.register(MANAGER::tick);
       ServerLifecycleEvents.SERVER_STOPPING.register((ServerStopping)server -> MANAGER.restoreAllNow());

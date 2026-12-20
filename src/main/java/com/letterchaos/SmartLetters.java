@@ -83,7 +83,7 @@ public final class SmartLetters {
 
       HashSet var7 = new HashSet((Collection)var1.get(0));
 
-      for (Set var10 : var1) {
+      for (Set var10 : (java.util.List<Set>)var1) {
          var7.retainAll(var10);
       }
 
@@ -93,7 +93,7 @@ public final class SmartLetters {
 
       HashSet var9 = new HashSet();
 
-      for (Set var12 : var1) {
+      for (Set var12 : (java.util.List<Set>)var1) {
          var9.addAll(var12);
       }
 
@@ -209,7 +209,7 @@ public final class SmartLetters {
                }
             }
 
-            for (SmartLetters.Rec var19 : (List)var17.getValue()) {
+            for (SmartLetters.Rec var19 : (List<SmartLetters.Rec>)var17.getValue()) {
                if (var4.can(var19, var13)) {
                   var3.add(var10);
                   break;
