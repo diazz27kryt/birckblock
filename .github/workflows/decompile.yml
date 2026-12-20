@@ -8,7 +8,7 @@ on:
       - "orig/**"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   decompile:
@@ -28,7 +28,11 @@ jobs:
           mkdir -p out
           java -jar vf.jar orig/letterchaos-26.3.jar out/
           ls -R out | head -50
-      - uses: actions/upload-artifact@v4
-        with:
-          name: letterchaos-src
-          path: out/
+      - name: Commit decompiled sources
+        run: |
+          rm -rf decompiled && mkdir decompiled && cp -r out/* decompiled/
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add decompiled
+          git commit -m "Add decompiled sources of original jar" || echo nothing
+          git push
