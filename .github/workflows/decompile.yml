@@ -1,0 +1,34 @@
+name: Decompile original
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/decompile.yml"
+      - "orig/**"
+
+permissions:
+  contents: read
+
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Get Vineflower
+        run: gh release download -R Vineflower/vineflower -p 'vineflower-*.jar' -O vf.jar
+      - name: Decompile
+        run: |
+          mkdir -p out
+          java -jar vf.jar orig/letterchaos-26.3.jar out/
+          ls -R out | head -50
+      - uses: actions/upload-artifact@v4
+        with:
+          name: letterchaos-src
+          path: out/
