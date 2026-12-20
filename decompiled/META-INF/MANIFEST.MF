@@ -1,0 +1,14 @@
+Manifest-Version: 1.0
+Fabric-Loom-Client-Only-Entries: com/letterchaos/client/ChaosHud.class;c
+ om/letterchaos/client/LetterChaosClient.class
+Fabric-Loom-Split-Environment: true
+Fabric-Mapping-Namespace: official
+Fabric-Gradle-Version: 9.8.2
+Fabric-Loom-Version: 1.19.7
+Fabric-Mixin-Compile-Extensions-Version: 0.6.0
+Fabric-Minecraft-Version: 26.3
+Fabric-Tiny-Remapper-Version: 0.15.0
+Fabric-Loader-Version: 0.20.1
+Fabric-Mixin-Version: 0.17.5+mixin.0.8.7
+Fabric-Mixin-Group: net.fabricmc
+
