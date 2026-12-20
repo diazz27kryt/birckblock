@@ -243,6 +243,6 @@ public class LetterChaos implements ModInitializer {
       src.sendSuccess(() -> Component.literal(text), false);
    }
 
-   private record Setting(String name, String title, int min, int max, int step, String unit, IntSupplier get, IntConsumer set) {
+   record Setting(String name, String title, int min, int max, int step, String unit, IntSupplier get, IntConsumer set) {
    }
 }
