@@ -1,19 +1,21 @@
 {
-  "schemaVersion": 1,
-  "id": "breakall",
-  "version": "${version}",
-  "name": "Break Them All",
-  "description": "Minecraft, but breaking a block breaks them all. Every block of the same type around you disappears.",
-  "authors": ["diazz27kryt"],
-  "license": "MIT",
-  "environment": "*",
-  "entrypoints": {
-    "main": ["ru.breakall.BreakAllMod"]
-  },
-  "depends": {
-    "fabricloader": ">=0.20.1",
-    "minecraft": "~1.21.11",
-    "java": ">=21",
-    "fabric-api": "*"
-  }
+	"schemaVersion": 1,
+	"id": "letterchaos",
+	"version": "2.8.0",
+	"name": "Буквенный хаос",
+	"description": "Выпадает случайная буква. Через несколько секунд вокруг игрока исчезают все блоки, чьё русское название не начинается на эту букву, а потом всё возвращается.",
+	"authors": ["Ты"],
+	"license": "CC0-1.0",
+	"icon": "assets/letterchaos/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["com.letterchaos.LetterChaos"],
+		"client": ["com.letterchaos.client.LetterChaosClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.18.0",
+		"minecraft": "1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
 }

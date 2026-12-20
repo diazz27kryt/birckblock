@@ -34,9 +34,9 @@ java {
 }
 
 jar {
-    archiveFileName = "breakall-dev.jar"
+    archiveFileName = "letterchaos-dev.jar"
 }
 
 tasks.named("remapJar") {
-    archiveFileName = "breakall.jar"
+    archiveFileName = "letterchaos.jar"
 }
