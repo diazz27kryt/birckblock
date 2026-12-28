@@ -1,7 +1,6 @@
 package ru.letterdelete;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -11,16 +10,16 @@ import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -30,12 +29,9 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 public final class Game {
     private static final int IDLE = 0;
     private static final int COUNTDOWN = 1;
-    private static final int CHOOSING = 2;
 
     /** Seconds between two deletions. */
     public static final int ROUND_SECONDS = 60;
-    /** Seconds the players have to choose. */
-    public static final int CHOOSE_SECONDS = 20;
     /** Chunks around every player that get cleaned. */
     private static final int RADIUS_CHUNKS = 10;
     /** Max chunks cleaned per tick. */
@@ -49,7 +45,7 @@ public final class Game {
     private static int phase = IDLE;
     private static int ticksLeft;
     private static int revision = 0;
-    private static char[] offer = new char[0];
+    private static int elapsed = 0;
     private static long tickCounter = 0;
 
     private Game() {
@@ -57,15 +53,21 @@ public final class Game {
 
     // ---------------------------------------------------------------- control
 
-    public static void start(MinecraftServer server) {
+    /** Returns false when somebody already has a diamond. */
+    public static boolean start(MinecraftServer server) {
+        if (hasDiamond(server)) {
+            return false;
+        }
         DELETED.clear();
         GONE_BLOCKS.clear();
         CLEANED.clear();
         revision++;
+        elapsed = 0;
         phase = COUNTDOWN;
         ticksLeft = ROUND_SECONDS * 20;
-        broadcast(server, Component.literal("Letter Delete: игра началась! Каждые " + ROUND_SECONDS
-                + " сек. вы выбираете букву — всё, что на неё начинается, исчезнет.").withStyle(ChatFormatting.GOLD));
+        broadcast(server, Component.literal("Охота за алмазом! Каждую минуту пропадает случайная буква: "
+                + "всё, что на неё начинается, исчезает. Добудь алмаз!").withStyle(ChatFormatting.GOLD));
+        return true;
     }
 
     public static void stop(MinecraftServer server) {
@@ -77,15 +79,6 @@ public final class Game {
         return phase != IDLE;
     }
 
-    /** Player picks option 1 or 2. Returns false when there is nothing to pick. */
-    public static boolean pick(MinecraftServer server, int number) {
-        if (phase != CHOOSING || number < 1 || number > offer.length) {
-            return false;
-        }
-        delete(server, offer[number - 1]);
-        return true;
-    }
-
     // ------------------------------------------------------------------- tick
 
     public static void tick(MinecraftServer server) {
@@ -93,6 +86,15 @@ public final class Game {
             return;
         }
         tickCounter++;
+        elapsed++;
+
+        if (tickCounter % 5 == 0 && hasDiamond(server)) {
+            phase = IDLE;
+            int total = elapsed / 20;
+            broadcast(server, Component.literal("ПОБЕДА! Алмаз добыт за " + total / 60 + " мин " + total % 60
+                    + " с. Удалено букв: " + DELETED.size()).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
+            return;
+        }
 
         purgeChunks(server);
         if (tickCounter % 10 == 0 && !DELETED.isEmpty()) {
@@ -103,9 +105,8 @@ public final class Game {
         ticksLeft--;
         if (tickCounter % 20 == 0) {
             int seconds = Math.max(0, ticksLeft / 20);
-            Component bar = phase == COUNTDOWN
-                    ? Component.literal("Следующее удаление через " + seconds + " с").withStyle(ChatFormatting.YELLOW)
-                    : Component.literal("Выбери букву! " + seconds + " с (/letterdelete pick 1|2)").withStyle(ChatFormatting.RED);
+            Component bar = Component.literal("Цель: алмаз. Следующая буква пропадёт через " + seconds + " с")
+                    .withStyle(ChatFormatting.YELLOW);
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 player.displayClientMessage(bar, true);
             }
@@ -114,16 +115,12 @@ public final class Game {
         if (ticksLeft > 0) {
             return;
         }
-        if (phase == COUNTDOWN) {
-            openOffer(server);
-        } else if (phase == CHOOSING) {
-            pick(server, 1 + RANDOM.nextInt(offer.length));
-        }
+        deleteRandom(server);
     }
 
     // ------------------------------------------------------------------ rounds
 
-    private static void openOffer(MinecraftServer server) {
+    private static void deleteRandom(MinecraftServer server) {
         List<Character> pool = new ArrayList<>();
         for (char letter : Names.counts().keySet()) {
             if (!DELETED.contains(letter)) {
@@ -132,38 +129,33 @@ public final class Game {
         }
         if (pool.isEmpty()) {
             phase = IDLE;
-            broadcast(server, Component.literal("Letter Delete: все буквы удалены. Игра окончена!").withStyle(ChatFormatting.GOLD));
             return;
         }
-        Collections.shuffle(pool, RANDOM);
-        int n = Math.min(2, pool.size());
-        offer = new char[n];
-        for (int i = 0; i < n; i++) {
-            offer[i] = pool.get(i);
-        }
+        delete(server, pool.get(RANDOM.nextInt(pool.size())));
+    }
 
-        MutableComponent message = Component.literal("Выбери букву, которую удалить: ").withStyle(ChatFormatting.GOLD);
-        for (int i = 0; i < n; i++) {
-            int number = i + 1;
-            String label = " [" + offer[i] + "] (" + Names.counts().get(offer[i]) + ") ";
-            message.append(Component.literal(label).withStyle(style -> style
-                    .withColor(ChatFormatting.GREEN)
-                    .withBold(true)
-                    .withClickEvent(new ClickEvent.SuggestCommand("/letterdelete pick " + number))));
+    private static boolean hasDiamond(MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            var inventory = player.getInventory();
+            for (int i = 0; i < inventory.getContainerSize(); i++) {
+                if (inventory.getItem(i).is(Items.DIAMOND)) {
+                    return true;
+                }
+            }
         }
-        message.append(Component.literal("— нажми на букву и Enter, либо /letterdelete pick 1|2")
-                .withStyle(ChatFormatting.GRAY));
-        broadcast(server, message);
+        return false;
+    }
 
-        phase = CHOOSING;
-        ticksLeft = CHOOSE_SECONDS * 20;
+    /** Things the goal depends on are never erased. */
+    private static boolean protectedBlock(Block block) {
+        return block == Blocks.DIAMOND_ORE || block == Blocks.DEEPSLATE_DIAMOND_ORE;
     }
 
     private static void delete(MinecraftServer server, char letter) {
         DELETED.add(letter);
         GONE_BLOCKS.clear();
         for (Block block : BuiltInRegistries.BLOCK) {
-            if (DELETED.contains(Names.letter(block))) {
+            if (!protectedBlock(block) && DELETED.contains(Names.letter(block))) {
                 GONE_BLOCKS.add(block);
             }
         }
@@ -173,11 +165,6 @@ public final class Game {
         cleanInventories(server);
         cleanEntities(server);
 
-        if (DELETED.size() >= Names.counts().size()) {
-            phase = IDLE;
-            broadcast(server, Component.literal("Letter Delete: все буквы удалены. Игра окончена!").withStyle(ChatFormatting.GOLD));
-            return;
-        }
         phase = COUNTDOWN;
         ticksLeft = ROUND_SECONDS * 20;
     }
@@ -185,7 +172,9 @@ public final class Game {
     // ----------------------------------------------------------------- cleaning
 
     private static boolean gone(ItemStack stack) {
-        return !stack.isEmpty() && DELETED.contains(Names.letter(stack.getItem()));
+        return !stack.isEmpty() && !stack.is(Items.DIAMOND) && !stack.is(ItemTags.PICKAXES)
+                && !stack.is(Items.DIAMOND_ORE) && !stack.is(Items.DEEPSLATE_DIAMOND_ORE)
+                && DELETED.contains(Names.letter(stack.getItem()));
     }
 
     private static void cleanInventories(MinecraftServer server) {
