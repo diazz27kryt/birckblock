@@ -1,19 +1,12 @@
 {
   "schemaVersion": 1,
-  "id": "letterdelete",
+  "id": "automace",
   "version": "${version}",
-  "name": "Letter Delete",
-  "description": "Every 60 seconds pick one of two letters - everything whose Russian name starts with it is erased from the world.",
+  "name": "Auto Mace",
+  "description": "Swaps to the mace while falling and hits a monster below at the right moment. Monsters only, never players.",
   "authors": ["diazz27kryt"],
   "license": "MIT",
   "environment": "*",
-  "entrypoints": {
-    "main": ["ru.letterdelete.LetterDelete"]
-  },
-  "depends": {
-    "fabricloader": ">=0.20.1",
-    "minecraft": "~1.21.11",
-    "java": ">=21",
-    "fabric-api": "*"
-  }
+  "entrypoints": { "main": ["ru.automace.AutoMace"] },
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" }
 }

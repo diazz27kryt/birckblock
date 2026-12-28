@@ -34,9 +34,9 @@ java {
 }
 
 jar {
-    archiveFileName = "letterdelete-dev.jar"
+    archiveFileName = "automace-dev.jar"
 }
 
 tasks.named("remapJar") {
-    archiveFileName = "letterdelete.jar"
+    archiveFileName = "automace.jar"
 }

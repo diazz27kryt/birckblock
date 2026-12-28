@@ -1,4 +1,4 @@
-name: Build LetterDelete
+name: Build AutoMace
 
 on:
   push:
@@ -30,7 +30,7 @@ jobs:
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: letterdelete-jar
-          path: build/libs/letterdelete.jar
+          name: automace-jar
+          path: build/libs/automace.jar
           if-no-files-found: error
           compression-level: 0
