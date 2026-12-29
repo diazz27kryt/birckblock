@@ -139,7 +139,6 @@ public final class Trajectory {
         Vec3 hit;
         Vec3 normal = new Vec3(0, 1, 0);
         boolean entityHit;
-        Entity target;
         double ticks;
     }
 
@@ -159,7 +158,6 @@ public final class Trajectory {
                 Direction d = bh.getDirection();
                 out.normal = new Vec3(d.getStepX(), d.getStepY(), d.getStepZ());
                 out.entityHit = false;
-                out.target = null;
                 hit = true;
             }
             double best = hit ? end.distanceToSqr(pos) : Double.MAX_VALUE;
@@ -173,7 +171,6 @@ public final class Trajectory {
                         best = dd;
                         end = c.get();
                         out.entityHit = true;
-                        out.target = e;
                         Vec3 back = pos.subtract(end);
                         out.normal = back.lengthSqr() < 1e-8 ? new Vec3(0, 1, 0) : back.normalize();
                         hit = true;
@@ -227,20 +224,6 @@ public final class Trajectory {
         line(c.subtract(d2), c.add(d2), CROSS, 3.5f, 1f);
     }
 
-    /** Red glowing box around an entity the shot will hit. */
-    private static void drawBox(Entity e, float partialTick) {
-        Vec3 off = e.getPosition(partialTick).subtract(e.position());
-        AABB b = e.getBoundingBox().move(off).inflate(0.05);
-        double[] xs = {b.minX, b.maxX}, ys = {b.minY, b.maxY}, zs = {b.minZ, b.maxZ};
-        for (int a = 0; a < 2; a++) {
-            for (int c = 0; c < 2; c++) {
-                line(new Vec3(xs[0], ys[a], zs[c]), new Vec3(xs[1], ys[a], zs[c]), CROSS, 3f, 1f);
-                line(new Vec3(xs[a], ys[0], zs[c]), new Vec3(xs[a], ys[1], zs[c]), CROSS, 3f, 1f);
-                line(new Vec3(xs[a], ys[c], zs[0]), new Vec3(xs[a], ys[c], zs[1]), CROSS, 3f, 1f);
-            }
-        }
-    }
-
     public static void render(float partialTick) {
         hudValid = false;
         hudImpact = null;
@@ -268,7 +251,6 @@ public final class Trajectory {
             Path3 p = simulate(level, player, targets, e, e.getPosition(partialTick), v, s, 200);
             drawPath(p, FLYING, 2.0f);
             if (p.hit != null) drawCross(p.hit, p.normal);
-            if (p.target != null) drawBox(p.target, partialTick);
         }
 
         // What the held item would do: blue.
@@ -286,7 +268,6 @@ public final class Trajectory {
         Path3 p = simulate(level, player, targets, null, start, vel, shot, MAX_STEPS);
         drawPath(p, PREDICT, 2.4f);
         if (p.hit != null) drawCross(p.hit, p.normal);
-        if (p.target != null) drawBox(p.target, partialTick);
 
         Vec3 last = p.hit != null ? p.hit : p.pts.get(p.pts.size() - 1);
         hudValid = true;
