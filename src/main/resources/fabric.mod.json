@@ -1,15 +1,16 @@
 {
   "schemaVersion": 1,
-  "id": "breakall",
+  "id": "trajectory",
   "version": "${version}",
-  "name": "Break Them All",
-  "description": "Minecraft, but breaking a block breaks them all. Every block of the same type around you disappears.",
+  "name": "Trajectory",
+  "description": "Shows the flight path of bows, crossbows, tridents, pearls, snowballs, eggs and splash potions. Client only. Toggle with /trajectory.",
   "authors": ["diazz27kryt"],
   "license": "MIT",
-  "environment": "*",
+  "environment": "client",
   "entrypoints": {
-    "main": ["ru.breakall.BreakAllMod"]
+    "client": ["ru.trajectory.TrajectoryClient"]
   },
+  "mixins": ["trajectory.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "~1.21.11",
