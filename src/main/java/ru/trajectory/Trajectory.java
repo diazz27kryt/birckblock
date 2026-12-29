@@ -3,6 +3,7 @@ package ru.trajectory;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -220,7 +221,7 @@ public final class Trajectory {
         if (!enabled) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        Level level = mc.level;
+        ClientLevel level = mc.level;
         if (player == null || level == null || player.isSpectator()) return;
 
         // Entities that can be hit: one query per frame around the player.
