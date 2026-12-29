@@ -1,15 +1,16 @@
 {
   "schemaVersion": 1,
-  "id": "breakall",
+  "id": "hittiming",
   "version": "${version}",
-  "name": "Break Them All",
-  "description": "Minecraft, but breaking a block breaks them all. Every block of the same type around you disappears.",
+  "name": "Hit Timing",
+  "description": "An enemy player turns red while you can hit them right now: in reach under the crosshair with a ready attack, and for a mace while you are falling. Client only. Toggle with /hittiming.",
   "authors": ["diazz27kryt"],
   "license": "MIT",
-  "environment": "*",
+  "environment": "client",
   "entrypoints": {
-    "main": ["ru.breakall.BreakAllMod"]
+    "client": ["ru.hittiming.HitTimingClient"]
   },
+  "mixins": ["hittiming.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "~1.21.11",

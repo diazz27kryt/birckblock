@@ -34,9 +34,9 @@ java {
 }
 
 jar {
-    archiveFileName = "breakall-dev.jar"
+    archiveFileName = "hittiming-dev.jar"
 }
 
 tasks.named("remapJar") {
-    archiveFileName = "breakall.jar"
+    archiveFileName = "hittiming.jar"
 }

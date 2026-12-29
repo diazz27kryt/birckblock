@@ -1,9 +1,7 @@
-name: Build BreakAll
+name: Build Hit Timing
 
 on:
   push:
-    branches: [ "main" ]
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -32,7 +30,7 @@ jobs:
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: breakall-jar
-          path: build/libs/breakall.jar
+          name: hittiming-jar
+          path: build/libs/hittiming.jar
           if-no-files-found: error
           compression-level: 0

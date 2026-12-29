@@ -1,7 +1,6 @@
-# Break Them All
+# Hit Timing
 
-Fabric mod for **Minecraft Java 1.21.11**: breaking a block removes every block of the same type in loaded chunks within 16 chunks of you.
-
-Install: put `breakall.jar` and Fabric API (0.141.6+1.21.11) in `mods`. Use a NEW world — the mod erases blocks.
-
-Build: push to main or run **Build BreakAll** in Actions; the jar is the `breakall-jar` artifact.
+Client-only Fabric mod for Minecraft 1.21.11. An enemy player turns red while you can hit them right now: they are in
+reach under your crosshair and your attack is charged. With a mace they only turn red while you are falling far enough
+for a smash attack, so you hit on time and not too early. It only changes colours, it never attacks for you.
+`/hittiming` toggles it.
