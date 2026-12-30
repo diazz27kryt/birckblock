@@ -1,9 +1,10 @@
 plugins {
-    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+    id 'fabric-loom' version '1.14-SNAPSHOT'
 }
 
 version = project.mod_version
 group = project.maven_group
+
 base {
     archivesName = project.archives_base_name
 }
@@ -12,7 +13,17 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+// Client game test: starts a real 1.21.11 client in CI (software OpenGL) and screenshots the picture-in-picture.
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "trajectory-gametest"
+        enableClientGameTests = true
+        eula = true
+    }
 }
 
 processResources {
@@ -23,20 +34,11 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 21
-    options.encoding = "UTF-8"
+    it.options.release = 21
 }
 
 java {
+    withSourcesJar()
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
-    withSourcesJar()
-}
-
-jar {
-    archiveFileName = "trajectory-dev.jar"
-}
-
-tasks.named("remapJar") {
-    archiveFileName = "trajectory.jar"
 }

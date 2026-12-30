@@ -11,26 +11,23 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up Java 25 (build toolchain)
-        uses: actions/setup-java@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "25"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.8.2"
-
+          gradle-version: '9.2.0'
       - name: Build mod
-        run: gradle clean build --no-daemon --stacktrace
-
-      - name: Upload JAR
-        uses: actions/upload-artifact@v4
+        run: gradle build --no-daemon --stacktrace
+      - name: Pick jar
+        run: |
+          mkdir -p out
+          cp "$(find build/libs -name 'trajectory-*.jar' ! -name '*-sources.jar' | head -n 1)" out/trajectory.jar
+      - uses: actions/upload-artifact@v4
         with:
           name: trajectory-jar
-          path: build/libs/trajectory.jar
+          path: out/trajectory.jar
           if-no-files-found: error
           compression-level: 0
