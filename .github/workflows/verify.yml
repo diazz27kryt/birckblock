@@ -32,7 +32,7 @@ jobs:
         run: |
           for attempt in 1 2; do
             echo "WVATTEMPT $attempt"
-            if xvfb-run -a -s "-screen 0 960x540x24" gradle runClientGametest --no-daemon --stacktrace; then exit 0; fi
+            if timeout 1200 xvfb-run -a -s "-screen 0 960x540x24" gradle runClientGametest --no-daemon --stacktrace; then exit 0; fi
           done
           exit 1
       - name: Print screenshots
