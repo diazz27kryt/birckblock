@@ -22,7 +22,8 @@ jobs:
         run: gradle genSources --no-daemon
       - name: Print signatures
         run: |
-          J=$(find ~/.gradle -name 'minecraft-merged*-sources.jar' -o -name 'minecraft-clientOnly*-sources.jar' | head -n 3)
+          find / -name '*sources.jar' -size +5M 2>/dev/null | head
+          J=$(find / -name '*sources.jar' -size +5M -path '*minecraft*' 2>/dev/null | head -n 3)
           echo "SRC $J"
           mkdir -p /tmp/mc && for j in $J; do unzip -o -q "$j" -d /tmp/mc; done
           for c in client/renderer/GameRenderer client/Camera client/renderer/LevelRenderer; do
