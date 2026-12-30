@@ -26,10 +26,14 @@ jobs:
           J=$(find / -name '*sources.jar' -size +5M -path '*minecraft*' 2>/dev/null | head -n 3)
           echo "SRC $J"
           mkdir -p /tmp/mc && for j in $J; do unzip -o -q "$j" -d /tmp/mc; done
-          for c in client/renderer/GameRenderer client/Camera client/renderer/LevelRenderer; do
-            f=/tmp/mc/net/minecraft/$c.java
-            echo "=== FILE $c $(wc -l < $f) lines"
-            grep -nE "^\s+(public|protected|private|static|final).*\(" $f | head -150
-          done
-          echo "=== GameRenderer.renderLevel"
-          awk '/public void renderLevel\(/{p=1} p{print} /^    }$/{if(p) exit}' /tmp/mc/net/minecraft/client/renderer/GameRenderer.java | head -140
+          M=/tmp/mc/net/minecraft
+          echo "=== GuiGraphics blit"; grep -n "public void blit\|public void blitSprite\|GpuTextureView" $M/client/gui/GuiGraphics.java | head -40
+          echo "=== RenderTarget"; sed -n 1,80p $M/../com/mojang/blaze3d/pipeline/RenderTarget.java
+          echo "=== TextureTarget"; cat $M/../com/mojang/blaze3d/pipeline/TextureTarget.java
+          echo "=== Minecraft mainRenderTarget"; grep -n "mainRenderTarget\|getMainRenderTarget" $M/client/Minecraft.java | head -30
+          echo "=== LevelRenderer main target use"; grep -n "getMainRenderTarget\|targets.main\|importExternal" $M/client/renderer/LevelRenderer.java | head
+          echo "=== LevelRenderer.renderLevel head"; sed -n 469,560p $M/client/renderer/LevelRenderer.java
+          echo "=== LevelTargetBundle"; cat $M/client/renderer/LevelTargetBundle.java | head -120
+          echo "=== GameRenderer proj/fov"; sed -n 384,408p $M/client/renderer/GameRenderer.java; sed -n 475,486p $M/client/renderer/GameRenderer.java; sed -n 732,746p $M/client/renderer/GameRenderer.java
+          echo "=== FogRenderer setupFog"; grep -n "setupFog\|public.*getBuffer" $M/client/renderer/fog/FogRenderer.java $M/client/renderer/FogRenderer.java 2>/dev/null
+          echo "=== Camera setup"; sed -n 52,103p $M/client/Camera.java; sed -n 133,156p $M/client/Camera.java
