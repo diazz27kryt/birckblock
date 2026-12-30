@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "trajectory-gametest",
+  "version": "1.0.0",
+  "name": "Trajectory game test",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["ru.trajectory.gametest.TrajectoryClientTest"]
+  },
+  "depends": {
+    "trajectory": "*"
+  }
+}

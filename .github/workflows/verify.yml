@@ -1,0 +1,49 @@
+name: Verify Trajectory
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.0'
+      - name: Install software OpenGL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 libopenal1 imagemagick
+      - name: Run client game test
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+          MESA_GL_VERSION_OVERRIDE: '4.5'
+          MESA_GLSL_VERSION_OVERRIDE: '450'
+          LP_NUM_THREADS: '3'
+          JAVA_TOOL_OPTIONS: '-Xmx3g -Xms1g'
+        run: |
+          for attempt in 1 2; do
+            echo "WVATTEMPT $attempt"
+            if xvfb-run -a -s "-screen 0 960x540x24" gradle runClientGametest --no-daemon --stacktrace; then exit 0; fi
+          done
+          exit 1
+      - name: Print screenshots
+        if: always()
+        run: |
+          ls -la /tmp/wvshots || true
+          for f in /tmp/wvshots/*.png; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .png)
+            convert "$f" -resize 1000x -quality 80 /tmp/$n.jpg
+            echo "WVIMGSTART $n"
+            base64 -w 400 /tmp/$n.jpg | sed 's/^/WVIMG /'
+            echo "WVIMGEND $n"
+          done

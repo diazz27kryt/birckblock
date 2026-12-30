@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "ru.trajectory.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["DebugRendererMixin"],
+  "client": ["DebugRendererMixin", "GameRendererMixin", "CameraInvoker", "MinecraftAccessor"],
   "injectors": { "defaultRequire": 1 }
 }

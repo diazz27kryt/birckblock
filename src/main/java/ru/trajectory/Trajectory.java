@@ -17,7 +17,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -49,12 +48,13 @@ public final class Trajectory {
     private static double hudSeconds, hudDistance;
     private static boolean hudHit;
 
-    // Small top-down view of the landing spot, so the impact is visible even behind a wall.
-    private static final int CELLS = 32, CELL_PX = 2;
-    private static final int[] mapColors = new int[CELLS * CELLS];
-    private static BlockPos mapCenter;
-    private static Vec3 hudImpact;
-    private static List<Vec3> hudPath = List.of();
+    // Where the shot lands and where the picture-in-picture camera stands.
+    static volatile boolean pipReady;
+    static Vec3 pipPos = Vec3.ZERO;
+    static float pipYaw, pipPitch;
+    static Vec3 pipImpact = Vec3.ZERO;
+    static double pipSeconds, pipDistance;
+    static boolean pipEntity;
 
     /** Physics of one kind of projectile. */
     private record Shot(double speed, double gravity, double air, double water, float pitchOffset, double yOffset,
@@ -226,7 +226,7 @@ public final class Trajectory {
 
     public static void render(float partialTick) {
         hudValid = false;
-        hudImpact = null;
+        pipReady = false;
         if (!enabled) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -275,41 +275,36 @@ public final class Trajectory {
         hudSeconds = p.ticks / 20.0;
         hudDistance = last.distanceTo(eye);
         if (p.hit != null) {
-            hudImpact = p.hit;
-            hudPath = p.pts;
-            BlockPos c = BlockPos.containing(p.hit);
-            if (!c.equals(mapCenter)) {
-                mapCenter = c;
-                buildMap(level, c);
-            }
+            placePipCamera(level, player, p);
         }
     }
 
-    /** Colours of the floor around the impact: first solid block going down from just above the impact point. */
-    private static void buildMap(Level level, BlockPos c) {
-        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int j = 0; j < CELLS; j++) {
-            for (int i = 0; i < CELLS; i++) {
-                int x = c.getX() - CELLS / 2 + i, z = c.getZ() - CELLS / 2 + j;
-                int color = 0xFF202020;
-                if (level.hasChunkAt(m.set(x, c.getY(), z))) {
-                    for (int dy = 2; dy >= -14; dy--) {
-                        m.set(x, c.getY() + dy, z);
-                        BlockState st = level.getBlockState(m);
-                        if (st.isAir()) continue;
-                        int col = st.getMapColor(level, m).col;
-                        if (col == 0) continue;
-                        float shade = 1.0f + Math.max(-4, Math.min(4, dy)) * -0.04f;
-                        int r = Math.min(255, (int) (((col >> 16) & 255) * shade));
-                        int g = Math.min(255, (int) (((col >> 8) & 255) * shade));
-                        int b = Math.min(255, (int) ((col & 255) * shade));
-                        color = 0xFF000000 | (r << 16) | (g << 8) | b;
-                        break;
-                    }
-                }
-                mapColors[j * CELLS + i] = color;
-            }
+    /** Camera behind and above the landing spot, looking at it. Pulled in if a block is in the way. */
+    private static void placePipCamera(Level level, LocalPlayer player, Path3 p) {
+        List<Vec3> pts = p.pts;
+        Vec3 dir = pts.size() >= 2 ? pts.get(pts.size() - 1).subtract(pts.get(pts.size() - 2)) : new Vec3(0, -1, 0);
+        dir = dir.lengthSqr() < 1e-9 ? new Vec3(0, -1, 0) : dir.normalize();
+        Vec3 flat = new Vec3(dir.x, 0, dir.z);
+        flat = flat.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : flat.normalize();
+        Vec3 n = p.normal.normalize();
+        Vec3 start = p.hit.add(n.scale(0.05));
+        Vec3 want = p.hit.add(n.scale(1.0)).add(flat.scale(-2.6)).add(0, 1.1, 0);
+        BlockHitResult bh = level.clip(new ClipContext(start, want, ClipContext.Block.COLLIDER,
+            ClipContext.Fluid.NONE, player));
+        Vec3 cam = want;
+        if (bh.getType() != HitResult.Type.MISS) {
+            cam = start.add(bh.getLocation().subtract(start).scale(0.8));
         }
+        Vec3 look = p.hit.add(0, 0.15, 0).subtract(cam);
+        double horiz = Math.sqrt(look.x * look.x + look.z * look.z);
+        pipYaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        pipPitch = (float) -Math.toDegrees(Math.atan2(look.y, horiz));
+        pipPos = cam;
+        pipImpact = p.hit;
+        pipEntity = p.entityHit;
+        pipSeconds = hudSeconds;
+        pipDistance = hudDistance;
+        pipReady = true;
     }
 
     // ---------------------------------------------------------------- HUD
@@ -324,38 +319,6 @@ public final class Trajectory {
         int y = gui.guiHeight() / 2 + 14;
         gui.fill(x - 4, y - 2, x + w + 4, y + 10, 0x80000000);
         gui.drawString(mc.font, text, x, y, 0xFFFFFFFF, true);
-        renderMap(gui, mc);
-    }
-
-    private static void renderMap(GuiGraphics gui, Minecraft mc) {
-        if (hudImpact == null || mapCenter == null) return;
-        int size = CELLS * CELL_PX;
-        int x0 = gui.guiWidth() - size - 8, y0 = gui.guiHeight() / 2 - size / 2;
-        gui.fill(x0 - 2, y0 - 2, x0 + size + 2, y0 + size + 2, 0xFF000000);
-        for (int j = 0; j < CELLS; j++) {
-            for (int i = 0; i < CELLS; i++) {
-                int px = x0 + i * CELL_PX, py = y0 + j * CELL_PX;
-                gui.fill(px, py, px + CELL_PX, py + CELL_PX, mapColors[j * CELLS + i]);
-            }
-        }
-        double ox = mapCenter.getX() - CELLS / 2.0, oz = mapCenter.getZ() - CELLS / 2.0;
-        // Flight path seen from above.
-        for (Vec3 v : hudPath) {
-            int px = x0 + (int) ((v.x - ox) * CELL_PX), py = y0 + (int) ((v.z - oz) * CELL_PX);
-            if (px >= x0 && px < x0 + size && py >= y0 && py < y0 + size) gui.fill(px, py, px + 1, py + 1, PREDICT);
-        }
-        // Impact: red cross.
-        int cx = x0 + (int) ((hudImpact.x - ox) * CELL_PX), cy = y0 + (int) ((hudImpact.z - oz) * CELL_PX);
-        for (int k = -3; k <= 3; k++) {
-            gui.fill(cx + k, cy + k, cx + k + 1, cy + k + 1, CROSS);
-            gui.fill(cx + k, cy - k, cx + k + 1, cy - k + 1, CROSS);
-        }
-        // Player: white dot, or a yellow dot on the edge when out of the area.
-        int px = x0 + (int) ((mc.player.getX() - ox) * CELL_PX), py = y0 + (int) ((mc.player.getZ() - oz) * CELL_PX);
-        boolean inside = px >= x0 && px < x0 + size && py >= y0 && py < y0 + size;
-        px = Math.max(x0, Math.min(x0 + size - 3, px));
-        py = Math.max(y0, Math.min(y0 + size - 3, py));
-        gui.fill(px, py, px + 3, py + 3, inside ? 0xFFFFFFFF : 0xFFFFE04A);
-        gui.drawString(mc.font, "N", x0 + size / 2 - 2, y0 - 12, 0xFFFFFFFF, true);
+        PipView.draw(gui, mc, hudSeconds, hudDistance);
     }
 }
