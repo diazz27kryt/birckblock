@@ -31,7 +31,8 @@ public class TrajectoryClientTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         context.runOnClient(client -> {
-            client.options.renderDistance().set(4);
+            client.options.renderDistance().set(2);
+            client.options.simulationDistance().set(5);
             client.options.framerateLimit().set(10);
         });
         try (TestSingleplayerContext world = context.worldBuilder()
@@ -46,6 +47,10 @@ public class TrajectoryClientTest implements FabricClientGameTest {
                 ui.setGenerateStructures(false);
             })
             .create()) {
+            context.runOnClient(client -> {
+                client.options.renderDistance().set(3);
+                client.options.framerateLimit().set(30);
+            });
             world.getServer().runCommand("difficulty peaceful");
             world.getServer().runCommand("gamemode creative @p");
             world.getServer().runCommand("time set noon");
