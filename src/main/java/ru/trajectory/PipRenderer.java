@@ -9,9 +9,8 @@ import com.mojang.blaze3d.ProjectionType;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.PerspectiveProjectionMatrixBuffer;
-import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -28,7 +27,7 @@ public final class PipRenderer {
 
     public static final int W = 384, H = 216;
     private static TextureTarget target;
-    private static PerspectiveProjectionMatrixBuffer projection;
+    private static PerspectiveProjectionMatrixBuffer projection, restore;
     private static int frame;
     private static boolean busy;
     /** Render every n-th frame; the picture of the other frames is reused. */
@@ -38,42 +37,40 @@ public final class PipRenderer {
         return target;
     }
 
-    public static void render(GameRenderer gr, GraphicsResourceAllocator pool, FogRenderer fog, DeltaTracker dt) {
+    public static void render(LevelRenderer lr, GraphicsResourceAllocator pool, DeltaTracker dt, Camera cam,
+                              Matrix4f mainProjection, GpuBufferSlice fogBuffer, Vector4f fogColor) {
         if (busy || !Trajectory.pipReady) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         if ((frame++ % Math.max(1, every)) != 0 && target != null) return;
         busy = true;
-        Camera cam = gr.getMainCamera();
         Vec3 oldPos = cam.position();
         float oldYaw = cam.yRot(), oldPitch = cam.xRot();
         RenderTarget oldTarget = mc.getMainRenderTarget();
         MinecraftAccessor acc = (MinecraftAccessor) mc;
+        CameraInvoker inv = (CameraInvoker) cam;
         try {
             if (target == null) {
                 target = new TextureTarget("trajectory_pip", W, H, true);
                 projection = new PerspectiveProjectionMatrixBuffer("trajectory_pip");
+                restore = new PerspectiveProjectionMatrixBuffer("trajectory_main");
                 PipView.bind(target);
             }
-            CameraInvoker inv = (CameraInvoker) cam;
             inv.trajectory$setRotation(Trajectory.pipYaw, Trajectory.pipPitch);
             inv.trajectory$setPosition(Trajectory.pipPos);
             acc.trajectory$setMainRenderTarget(target);
 
-            float pt = dt.getGameTimeDeltaPartialTick(true);
             Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(62.0), (float) W / H, 0.05f,
-                gr.getDepthFar());
+                mc.gameRenderer.getDepthFar());
             RenderSystem.setProjectionMatrix(projection.getBuffer(proj), ProjectionType.PERSPECTIVE);
             Matrix4f view = new Matrix4f().rotation(cam.rotation().conjugate(new Quaternionf()));
-            Vector4f fogColor = fog.setupFog(cam, mc.options.getEffectiveRenderDistance(), dt,
-                gr.getDarkenWorldAmount(pt), mc.level);
-            GpuBufferSlice fogBuffer = fog.getBuffer(FogRenderer.FogMode.WORLD);
-            mc.levelRenderer.renderLevel(pool, dt, false, cam, view, proj, proj, fogBuffer, fogColor, true);
+            lr.renderLevel(pool, dt, false, cam, view, proj, proj, fogBuffer, fogColor, true);
         } finally {
             acc.trajectory$setMainRenderTarget(oldTarget);
-            CameraInvoker inv = (CameraInvoker) cam;
             inv.trajectory$setRotation(oldYaw, oldPitch);
             inv.trajectory$setPosition(oldPos);
+            // The normal render that follows expects its own projection to be the active one.
+            RenderSystem.setProjectionMatrix(restore.getBuffer(mainProjection), ProjectionType.PERSPECTIVE);
             busy = false;
         }
     }
